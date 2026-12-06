@@ -13,24 +13,11 @@
 
 В меню пункт 5 загружает записи из файла, пункт 7 показывает список, пункт 8 завершает программу. Пример файла находится в `examples/works.txt`.
 
-Для сборки из Developer PowerShell for VS 2022 выполнить в папке решения:
-
-```powershell
-msbuild .\ConsoleApp1.sln /restore /p:Configuration=Release
-.\ConsoleApp1\bin\Release\ConsoleApp1.exe
-```
-
 ## Запуск тестов
 
 После сборки открыть **Тест → Обозреватель тестов** и нажать **Запустить все**.
 
 Тесты написаны на MSTest. Проверяются разбор разных типов работ, неверные даты, пустые поля и работа со списком. При проверке в Visual Studio все запущенные тесты прошли.
-
-Из Developer PowerShell тесты можно запустить командой:
-
-```powershell
-vstest.console.exe .\Lab3.Tests\bin\Release\Lab3.Tests.dll
-```
 
 ## Что изменено
 
