@@ -1,6 +1,6 @@
 ﻿using System;
 
-namespace lab3
+namespace Lab3
 {
     public class MenuItem
     {
@@ -20,4 +20,5 @@ namespace lab3
         }
     }
 }
+
 

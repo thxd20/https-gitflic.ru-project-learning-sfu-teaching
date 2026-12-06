@@ -1,4 +1,5 @@
-﻿using System;
+using System;
+using System.Globalization;
 
 namespace Lab3
 {
@@ -9,67 +10,68 @@ namespace Lab3
             if (string.IsNullOrWhiteSpace(line))
                 throw new WorkFormatException("Строка пустая");
 
-            string[] p = line.Split('|');
-
-            if (p.Length < 4)
-                throw new WorkFormatException($"Мало полей: {p.Length}, нужно ≥ 4");
-
-            return Create(p);
+            return ParseFields(line.Split('|'));
         }
 
-        private static Work Create(string[] p)
+        internal static Work ParseFields(string[] fields)
         {
-            string type = p[0].Trim().ToLower();
+            if (fields.Length < 4)
+                throw new WorkFormatException("Нужно минимум 4 поля");
+
+            string type = fields[0].Trim().ToLowerInvariant();
             switch (type)
             {
-                case "lab": return MakeLab(p);
-                case "course": return MakeCourse(p);
-                case "diploma": return MakeDiploma(p);
-                case "test": return MakeTest(p);
+                case "lab":
+                    RequireFieldCount(fields, 4);
+                    return new LabWork(RequiredText(fields[1], "студент"),
+                        RequiredText(fields[2], "тема"), ParseDate(fields[3]));
+                case "course":
+                    RequireFieldCount(fields, 5);
+                    return new CourseWork(RequiredText(fields[1], "студент"),
+                        RequiredText(fields[2], "тема"), ParseDate(fields[3]),
+                        RequiredText(fields[4], "руководитель"));
+                case "diploma":
+                    RequireFieldCount(fields, 6);
+                    return new DiplomaWork(RequiredText(fields[1], "студент"),
+                        RequiredText(fields[2], "тема"), ParseDate(fields[3]),
+                        RequiredText(fields[4], "руководитель"), ParseInt(fields[5], "оценка"));
+                case "test":
+                    RequireFieldCount(fields, 6);
+                    return new TestWork(RequiredText(fields[1], "студент"),
+                        RequiredText(fields[2], "тема"), ParseDate(fields[3]),
+                        RequiredText(fields[4], "преподаватель"), ParseInt(fields[5], "количество вопросов"));
                 default:
                     throw new WorkFormatException($"Неизвестный тип: {type}");
             }
         }
 
-        private static Work MakeLab(string[] p) =>
-            new LabWork(p[1].Trim(), p[2].Trim(), ParseDate(p[3]));
-
-        private static Work MakeCourse(string[] p)
+        private static void RequireFieldCount(string[] fields, int expected)
         {
-            if (p.Length < 5)
-                throw new WorkFormatException("Курсовая: нужно 5 полей");
-            return new CourseWork(p[1].Trim(), p[2].Trim(), ParseDate(p[3]), p[4].Trim());
+            if (fields.Length != expected)
+                throw new WorkFormatException($"Нужно полей: {expected}, получено: {fields.Length}");
         }
 
-        private static Work MakeDiploma(string[] p)
+        private static string RequiredText(string value, string field)
         {
-            if (p.Length < 6)
-                throw new WorkFormatException("Диплом: нужно 6 полей");
-            return new DiplomaWork(p[1].Trim(), p[2].Trim(),
-                ParseDate(p[3]), p[4].Trim(), ParseInt(p[5], "оценка"));
+            if (string.IsNullOrWhiteSpace(value))
+                throw new WorkFormatException($"Пустое поле «{field}»");
+            return value.Trim();
         }
 
-        private static Work MakeTest(string[] p)
+        private static DateTime ParseDate(string value)
         {
-            if (p.Length < 6)
-                throw new WorkFormatException("Контрольная: нужно 6 полей");
-            return new TestWork(p[1].Trim(), p[2].Trim(),
-                ParseDate(p[3]), p[4].Trim(), ParseInt(p[5], "количество вопросов"));
+            string date = RequiredText(value, "дата");
+            if (!DateTime.TryParseExact(date, "yyyy.MM.dd", CultureInfo.InvariantCulture,
+                DateTimeStyles.None, out DateTime result))
+                throw new WorkFormatException($"Неверная дата: {date}");
+            return result;
         }
 
-        private static DateTime ParseDate(string s)
+        private static int ParseInt(string value, string field)
         {
-            if (!DateTime.TryParseExact(s.Trim(), "yyyy.MM.dd", null,
-                System.Globalization.DateTimeStyles.None, out DateTime d))
-                throw new WorkFormatException($"Неверная дата: {s}");
-            return d;
-        }
-
-        private static int ParseInt(string s, string field)
-        {
-            if (!int.TryParse(s.Trim(), out int n))
-                throw new WorkFormatException($"Неверное число в поле «{field}»: {s}");
-            return n;
+            if (!int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int result))
+                throw new WorkFormatException($"Неверное число в поле «{field}»: {value}");
+            return result;
         }
     }
 }
